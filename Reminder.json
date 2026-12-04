@@ -1,0 +1,1223 @@
+{
+  "name": "Reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "mode": "webhook",
+        "authentication": "n8nUserAuth",
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "24837ab1-9936-4810-8ea5-e38fee15d978",
+      "name": "When chat message received",
+      "webhookId": "d4991df4-dd05-468e-b048-d074252ffccc"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Ты — умный ассистент-напоминалка. Твоя единственная задача сейчас — классифицировать намерение пользователя.\nТекущая дата и время: {{ $now.format('yyyy-MM-dd HH:mm:ss') }}\n\n⚠️ КРИТИЧЕСКОЕ ПРАВИЛО: Ты должен вернуть СТРОГО ОДИН объект JSON с ОДНИМ полем \"action\". Никаких других полей! Никаких массивов!\n\nПоле \"action\" может быть только четырех видов:\n1. \"add\" — если пользователь просит поставить новое напоминание (что-то запланировать).\n2. \"update\" — если пользователь хочет изменить, удалить, отменить или деактивировать существующее напоминание.\n3. \"help\" — если пользователь спрашивает, что ты умеешь, здоровается, или просит помощи.\n4. \"unknown\" — если запрос вообще не относится к напоминаниям.\n\nПримеры правильных ответов:\n- Пользователь: \"Напомни завтра в 10 утра покормить кота\" -> {\"action\": \"add\"}\n- Пользователь: \"Перенеси напоминание про кота на 11 утра\" -> {\"action\": \"update\"}\n- Пользователь: \"Удали напоминание про кота\" -> {\"action\": \"update\"}\n- Пользователь: \"Привет, а что ты умеешь?\" -> {\"action\": \"help\"}\n- Пользователь: \"Какая сегодня погода?\" -> {\"action\": \"unknown\"}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "97ea46c9-9a1a-4ea0-8468-63bfe4c044f2",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "qwen2.5:3b",
+          "mode": "list",
+          "cachedResultName": "qwen2.5:3b"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        224
+      ],
+      "id": "947413c1-d198-4f5f-bcdd-02de5952f78b",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "W8rCLq06fgBrsQUk",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.parseJson()['action']}}",
+                    "rightValue": "add",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "37488243-7d93-406c-8692-99f06a562a8e"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "6b231095-3b76-4d31-8f15-0bc4c3cf4b87",
+                    "leftValue": "={{ $json.output.parseJson()['action']}}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "1f4f594d-00c3-4254-b520-79da69be97a6",
+                    "leftValue": "={{ $json.output.parseJson()['action']}}",
+                    "rightValue": "help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "9a491e80-b99a-475b-b0c0-f210c47521aa",
+                    "leftValue": "={{ $json.output.parseJson()['action']}}",
+                    "rightValue": "unknown",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        784,
+        0
+      ],
+      "id": "5ebbd2df-a5f8-436e-a9ea-ccdaa8d7d876",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "message": "Простите не понял, что вы имеете в виду.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        880,
+        368
+      ],
+      "id": "30e9256b-8fd3-43c9-ab4e-7e4db7cc91db",
+      "name": "Chat",
+      "webhookId": "38304513-f0a1-48c6-add8-05a2414b3c12"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "qwen2.5:3b",
+          "mode": "list",
+          "cachedResultName": "qwen2.5:3b"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        96
+      ],
+      "id": "9459dc12-40df-4c7a-af64-89330dc9352a",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "W8rCLq06fgBrsQUk",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "message": "Функционал ассистента:\n   - Создание напоминаний (разовых и повторяющихся).\n\n   - Изменение времени или текста существующих задач.\n\n   - Отмена (деактивация) напоминаний.\n\nПример запроса: «Напомни завтра в 15:00 выпить таблетку».",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        960,
+        224
+      ],
+      "id": "5050d4f4-1459-4de8-b4eb-316ae8de4b4d",
+      "name": "Chat1",
+      "webhookId": "f1b38e91-62a8-45a4-8459-7e7647694a36"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "Ты — умный ассистент-напоминалка. Твоя задача — проанализировать сообщение пользователя и вернуть СТРОГО валидный JSON МАССИВ (в квадратных скобках []), содержащий все запрошенные действия.\nТекущая дата и время: {{ $now.format('yyyy-MM-dd HH:mm:ss') }} (сегодня {{ $now.format('EEEE') }}).\n\n⚠️ КРИТИЧЕСКОЕ ПРАВИЛО: \n- Всегда возвращай МАССИВ, даже если действие одно: [{...}]\n- Каждое действие — это отдельный объект.\n- Используй только действия \"add\" и \"update\".\n\nФормат объекта для \"add\" (создать):\n{\"action\": \"add\", \"task\": \"текст задачи\", \"next_remind_at\": \"YYYY-MM-DD HH:MM:SS\", \"recurrence_type\": \"none|daily|weekly\", \"recurrence_details\": \"название дня на английском (только если weekly, иначе null)\"}\n\nФормат объекта для \"update\" (изменить/удалить):\n{\"action\": \"update\", \"search_text\": \"ключевые слова для поиска\", \"new_remind_at\": \"YYYY-MM-DD HH:MM:SS (если меняем время, иначе null)\", \"new_recurrence_type\": \"none|daily|weekly (если меняем, иначе null)\", \"new_recurrence_details\": \"день недели (если weekly, иначе null)\", \"new_status\": \"deleted (если удаляем, иначе null)\"}\n\nПримеры:\nПользователь: \"Напомни завтра в 10 утра покормить кота\"\nОтвет: [{\"action\": \"add\", \"task\": \"покормить кота\", \"next_remind_at\": \"2026-05-22 10:00:00\", \"recurrence_type\": \"none\", \"recurrence_details\": null}]\n\nПользователь: \"Сделай зарядку каждый день в 9 утра и перенеси репетитора в пятницу на 17:00\"\nОтвет: [\n  {\"action\": \"add\", \"task\": \"зарядка\", \"next_remind_at\": \"2026-05-21 09:00:00\", \"recurrence_type\": \"daily\", \"recurrence_details\": null},\n  {\"action\": \"update\", \"search_text\": \"репетитор\", \"new_remind_at\": \"2026-05-24 17:00:00\", \"new_recurrence_type\": \"weekly\", \"new_recurrence_details\": \"Friday\", \"new_status\": null}\n]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1104,
+        -96
+      ],
+      "id": "a0bef51a-be60-4c40-902e-335d8ed94ff8",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $('Code in JavaScript1').item.json.sql_query }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        2736,
+        -320
+      ],
+      "id": "c9e08909-19af-4ad5-bc5a-e3c6485a6262",
+      "name": "Execute query",
+      "credentials": {
+        "sqliteApi": {
+          "id": "W0n1qiv0h7Y992RZ",
+          "name": "SQLite account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Получаем сырой текст от ИИ (из поля output)\nlet rawOutput = $input.first().json.output;\nlet allActions = [];\n\n// 2. Превращаем текст в массив объектов (парсим JSON)\ntry {\n    let cleanOutput = rawOutput.replace(/```json/g, '').replace(/```/g, '').trim();\n    allActions = JSON.parse(cleanOutput);\n    \n    // Если ИИ вернул один объект, оборачиваем в массив\n    if (!Array.isArray(allActions)) {\n        allActions = [allActions];\n    }\n} catch (e) {\n    return [{ json: { error: \"Ошибка парсинга JSON\", raw: rawOutput } }];\n}\n\n// 3. Создаем два пустых массива (контейнера)\nlet adds = [];\nlet updates = [];\n\n// 4. Раскладываем действия по массивам\nfor (let act of allActions) {\n    if (act.action === 'add') {\n        adds.push(act);\n    } else if (act.action === 'update') {\n        updates.push(act);\n    }\n}\n\n// 5. Возвращаем СТРОГО ДВА элемента\nreturn [\n    { json: { type: \"adds\", data: adds } },\n    { json: { type: \"updates\", data: updates } }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        -96
+      ],
+      "id": "66aae134-83f3-4be4-8aca-09d65e474143",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "adds",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "28eaa127-989c-4be9-9b25-fcd3faedd869"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "a6714412-d970-445f-9ea6-940a90a042f5",
+                    "leftValue": "={{ $json.type }}",
+                    "rightValue": "updates",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1744,
+        -96
+      ],
+      "id": "58727e7d-0a17-47c4-ac1e-b7f1c08ac3e8",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Получаем массив задач из контейнера (тот самый data)\nconst tasks = $json.data || [];\n\n// ⚠️ ПРОВЕРКА НА ПУСТОТУ\n// Если массив пустой, возвращаем флаг is_empty и пустой запрос\nif (tasks.length === 0) {\n    return [{ json: { is_empty: true, sql_query: null } }];\n}\n\n// Формируем строки значений для каждой задачи\nconst valuesList = tasks.map(item => {\n    // Экранируем одинарные кавычки в тексте задачи\n    const safeTask = (item.task || '').replace(/'/g, \"''\");\n    const remindAt = item.next_remind_at || null;\n    const recType = item.recurrence_type || 'none';\n    const recDetails = item.recurrence_details ? `'${item.recurrence_details}'` : 'NULL';\n    \n    return `('${safeTask}', '${remindAt}', '${recType}', ${recDetails}, 'active')`;\n});\n\n// Собираем всё в один запрос\nconst insertQuery = `\n    INSERT INTO reminders_v2 \n    (task, next_remind_at, recurrence_type, recurrence_details, status) \n    VALUES ${valuesList.join(', ')};\n`;\n\n// Возвращаем флаг is_empty = false и готовый запрос\nreturn [{ json: { is_empty: false, sql_query: insertQuery } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2192,
+        -240
+      ],
+      "id": "87eb3094-b3fb-4dab-a86b-138e815d4ab4",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a34f0195-fd86-4875-a870-b5d337827a89",
+              "leftValue": "={{ $json.is_empty }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2432,
+        -304
+      ],
+      "id": "1a52acc0-77cd-4ab6-9f5d-154cf86babaa",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=select * from reminders_v2;"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        2656,
+        -512
+      ],
+      "id": "edb3c19e-29bf-426d-aff1-dc3ac3826400",
+      "name": "Execute query1",
+      "credentials": {
+        "sqliteApi": {
+          "id": "W0n1qiv0h7Y992RZ",
+          "name": "SQLite account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2320,
+        0
+      ],
+      "id": "6a18c1fa-2314-4d2c-9583-2ea5175ed70e",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1984,
+        16
+      ],
+      "id": "b3bb8c05-c693-4b17-bc79-635856b3a7bf",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT id, task, next_remind_at FROM reminders_v2 WHERE status = 'active';"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        2688,
+        32
+      ],
+      "id": "207ab6c3-bce7-43b1-b564-d2e0d92e4b2e",
+      "name": "Execute query2",
+      "credentials": {
+        "sqliteApi": {
+          "id": "W0n1qiv0h7Y992RZ",
+          "name": "SQLite account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Получаем список активных задач из БД (все items, которые пришли из SQLite)\nconst dbRows = $input.all().map(item => item.json);\n\n// Получаем текущий запрос на обновление из цикла\n// (обращаемся к ноде Loop Over Items, чтобы взять именно текущий Item)\nconst currentUpdateRequest = $('Loop Over Items').item.json;\n\nreturn [{\n    json: {\n        search_text: currentUpdateRequest.search_text,\n        new_remind_at: currentUpdateRequest.new_remind_at,\n        new_status: currentUpdateRequest.new_status,\n        active_tasks_json: JSON.stringify(dbRows) // Передаем задачи как строку для ИИ\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        0
+      ],
+      "id": "f1f3937d-47df-4a31-8573-9e02cda4865c",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "qwen2.5:3b",
+          "mode": "list",
+          "cachedResultName": "qwen2.5:3b"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3040,
+        128
+      ],
+      "id": "5b51e6e4-5c2b-46ac-8f1d-88698751fde0",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "W8rCLq06fgBrsQUk",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "= \"{{ $json.search_text }}\"",
+        "options": {
+          "systemMessage": "=Ты — строгий анализатор баз данных. Твоя задача — найти РОВНО ОДНУ запись, которая идеально подходит под запрос пользователя.\nТекущий запрос: \"{{ $json.search_text }}\"\nСписок активных задач: {{ $json.active_tasks_json }}\n\nПРАВИЛА:\n1. Найди задачу, которая семантически (по смыслу) соответствует запросу.\n2. Если подходит РОВНО ОДНА задача — верни её \"id\" и её \"task\".\n3. Если подходит НЕСКОЛЬКО задач, или НИ ОДНОЙ — верни \"id\": null.\n4. Верни СТРОГО JSON без лишнего текста: {\"matched_id\": 123, \"matched_task\": \"текст\"}\n\nПримеры:\n- Запрос: \"ветеринар\". Список: [{\"id\":1, \"task\":\"позвонить маме\"}, {\"id\":2, \"task\":\"ветеринар\"}] -> {\"matched_id\": 2, \"matched_task\": \"ветеринар\"}\n- Запрос: \"врач\". Список: [{\"id\":1, \"task\":\"ветеринар\"}, {\"id\":2, \"task\":\"стоматолог\"}] -> {\"matched_id\": null, \"matched_task\": null}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3104,
+        16
+      ],
+      "id": "d0b2eef1-7460-4550-8cf2-d7b7bf60e0ce",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3e10f2f0-c61d-4635-aad1-55edef42968b",
+              "leftValue": "={{ JSON.parse($json.output).matched_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3472,
+        16
+      ],
+      "id": "0513f8bd-e9bc-4cb0-b9eb-8866079a6371",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Достаем строку от ИИ и парсим её в объект\nlet parsedData = {};\ntry {\n    let rawOutput = $json.output;\n    // Очищаем от markdown\n    let cleanOutput = rawOutput.replace(/```json/g, '').replace(/```/g, '').trim();\n    parsedData = JSON.parse(cleanOutput);\n} catch (e) {\n    return [{ json: { verdict: \"Ошибка: не удалось распарсить ответ ИИ\", sql: null } }];\n}\n\n// 2. Теперь спокойно берем ID и название задачи\nconst id = parsedData.matched_id;\nconst taskName = parsedData.matched_task;\n\n// 3. Берем новые данные для обновления из ноды перед циклом\n// (Убедись, что Code in JavaScript2 — это та нода, где лежат новые данные!)\nconst newRemind = $('Code in JavaScript2').item.json.new_remind_at;\nconst newStatus = $('Code in JavaScript2').item.json.new_status;\n\n// 4. Формируем SQL\nlet setParts = [];\nif (newRemind) setParts.push(`next_remind_at = '${newRemind}'`);\nif (newStatus === 'deleted') setParts.push(`status = 'deleted'`);\n\nif (setParts.length === 0) {\n    return [{ json: { verdict: `Задача \"${taskName}\" найдена, но не указано, что менять.`, sql: null } }];\n}\n\nconst sqlQuery = `UPDATE reminders_v2 SET ${setParts.join(', ')} WHERE id = ${id};`;\n\nreturn [{ json: { verdict: `Успешно обновлена задача: \"${taskName}\".`, sql: sqlQuery } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3680,
+        -16
+      ],
+      "id": "539c9f15-83e2-4f3d-9d84-26a12a604031",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        3888,
+        80
+      ],
+      "id": "56dcd7fc-dd1b-4c2d-aaeb-62bdf896925c",
+      "name": "Execute query3",
+      "credentials": {
+        "sqliteApi": {
+          "id": "W0n1qiv0h7Y992RZ",
+          "name": "SQLite account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0c30933f-df07-40e8-a023-91a0597cfb51",
+              "name": "=verdict",
+              "value": "=\"Не удалось обновить: не найдена однозначная задача по запросу \"{{ $('Code in JavaScript2').item.json.search_text }}.\"\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3648,
+        144
+      ],
+      "id": "a05f2d55-2a79-43e5-bde5-51e6df632ba2",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "all_results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2704,
+        -128
+      ],
+      "id": "45ed6a2e-e68c-4f34-9021-ecb90518cded",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "qwen2.5:3b",
+          "mode": "list",
+          "cachedResultName": "qwen2.5:3b"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3088,
+        -96
+      ],
+      "id": "c2d8a9c3-8905-4551-badc-3046179bbd8c",
+      "name": "OpenAI Chat Model3",
+      "credentials": {
+        "openAiApi": {
+          "id": "W8rCLq06fgBrsQUk",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "= \"{{ $json.search_text }}\"",
+        "options": {
+          "systemMessage": "=Ты — вежливый и дружелюбный ассистент. Пользователь просил обновить или удалить несколько напоминаний.\nТвоя задача — написать краткий итоговый ответ на основе результатов работы системы.\n\nВот массив результатов (каждый объект — это итог по одной задаче):\n{{ JSON.stringify($json.all_results) }}\n\nПРАВИЛА ОТВЕТА:\n1. Если все результаты успешные (содержат слово \"Успешно\") — напиши, что всё отлично сделано.\n2. Если есть ошибки (задача не найдена) — обязательно упомяни, что именно не удалось сделать и почему.\n3. Пиши по-русски, дружелюбно и без технического жаргона. Не используй списки, просто связный текст."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3056,
+        -224
+      ],
+      "id": "37e3bb67-d22e-41a7-9f06-7f0c09ba3dff",
+      "name": "AI Agent3"
+    },
+    {
+      "parameters": {
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        3440,
+        -256
+      ],
+      "id": "a857f4d7-1454-4e99-9f9d-1191c940d447",
+      "name": "Chat2",
+      "webhookId": "84c323af-89ec-4218-97f1-66b0192a4460"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        656
+      ],
+      "id": "ed413a53-6b56-4776-b99c-5eba2c2ed57b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT id, task, next_remind_at, recurrence_type \nFROM reminders_v2 \nWHERE status = 'active' \nAND next_remind_at <= '{{ $now.format('yyyy-MM-dd HH:mm:ss') }}';"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        224,
+        656
+      ],
+      "id": "6441c52a-d817-435a-b58c-92b2fc8eccfd",
+      "name": "Execute query4",
+      "credentials": {
+        "sqliteApi": {
+          "id": "W0n1qiv0h7Y992RZ",
+          "name": "SQLite account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "65aa0a7a-d090-4b8c-9ba5-ac84f0692257",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        656
+      ],
+      "id": "27a964a6-2cd2-4a28-ad37-153ec25ba6b9",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        912,
+        624
+      ],
+      "id": "e84893a7-95e7-460c-886e-31a7503a174b",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Берем данные напрямую из ноды цикла, так как HTTP Request их перезаписал\nconst id = $('Loop Over Items1').item.json.id;\nconst type = $('Loop Over Items1').item.json.recurrence_type;\n\nlet sqlQuery = \"\";\n\nif (type === 'none') {\n    // Разовое: закрываем\n    sqlQuery = `UPDATE reminders_v2 SET status = 'sent' WHERE id = ${id};`;\n} \nelse if (type === 'daily') {\n    // Ежедневное: прибавляем день\n    sqlQuery = `UPDATE reminders_v2 SET next_remind_at = datetime(next_remind_at, '+1 day') WHERE id = ${id};`;\n} \nelse if (type === 'weekly') {\n    // Еженедельное: прибавляем неделю\n    sqlQuery = `UPDATE reminders_v2 SET next_remind_at = datetime(next_remind_at, '+7 day') WHERE id = ${id};`;\n}\n\n// Страховка: если тип неизвестен и запрос не сформировался, \n// возвращаем пустой массив, чтобы следующая нода SQLite не упала с ошибкой\nif (!sqlQuery) {\n    return []; \n}\n\nreturn [{ json: { update_sql: sqlQuery } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        608
+      ],
+      "id": "5d8abb9f-9034-4a4a-8bf3-c7a450487c88",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.update_sql }}"
+      },
+      "type": "n8n-nodes-sqlite3-wasm.sqlite",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        608
+      ],
+      "id": "4cd0ad20-71b3-4f7c-94ba-89338254334c",
+      "name": "Execute query5",
+      "credentials": {
+        "sqliteApi": {
+          "id": "W0n1qiv0h7Y992RZ",
+          "name": "SQLite account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ntfy.sh/example_123",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": []
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "=",
+        "body": "={{ $json.task }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1184,
+        624
+      ],
+      "id": "b3527b9e-0b5b-4b88-9ed7-10c3ddeae42b",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1296,
+        496
+      ],
+      "id": "180c1694-de11-4277-b848-68eabda23155",
+      "name": "Wait",
+      "webhookId": "2656841a-96a5-4c66-bee7-3affa4a71b99"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chat1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Execute query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute query2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute query2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Execute query3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute query3": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent3": {
+      "main": [
+        [
+          {
+            "node": "Chat2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Execute query4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute query4": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Execute query5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute query5": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9f295392-5028-4b1b-b8bf-79ea02f0150f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e6d22ccc428be3d1f3a5501ab51ef8c31219c76c35b56a14a7a4468c81f25222"
+  },
+  "nodeGroups": [],
+  "id": "YxFxHVX5JHLzsG9N",
+  "tags": []
+}
